@@ -1,0 +1,92 @@
+version: '3.8'
+
+services:
+  # ===========================================
+  # BASE DE DONNÉES MYSQL
+  # ===========================================
+  mysql:
+    image: mysql:8.0
+    container_name: gamesup-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - gamesup-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ===========================================
+  # API SPRING BOOT
+  # ===========================================
+  spring-api:
+    build:
+      context: ./gamesUP
+      dockerfile: Dockerfile
+    container_name: gamesup-spring
+    environment:
+      # Database
+      MYSQL_HOST: ${MYSQL_HOST}
+      MYSQL_PORT: ${MYSQL_PORT}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      
+      # Application
+      SERVER_PORT: ${SERVER_PORT}
+      
+      # JWT
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRATION: ${JWT_EXPIRATION}
+      
+      # Python API
+      PYTHON_API_URL: ${PYTHON_API_URL}
+    ports:
+      - "${SERVER_PORT}:${SERVER_PORT}"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      python-api:
+        condition: service_started
+    networks:
+      - gamesup-network
+    restart: unless-stopped
+
+  # ===========================================
+  # API PYTHON (FASTAPI) - RECOMMANDATIONS
+  # ===========================================
+  python-api:
+    build:
+      context: ./ApiPython
+      dockerfile: Dockerfile
+    container_name: gamesup-python
+    environment:
+      PYTHON_API_PORT: ${PYTHON_API_PORT}
+    ports:
+      - "${PYTHON_API_PORT}:${PYTHON_API_PORT}"
+    networks:
+      - gamesup-network
+    restart: unless-stopped
+
+# ===========================================
+# VOLUMES PERSISTANTS
+# ===========================================
+volumes:
+  mysql_data:
+    driver: local
+
+# ===========================================
+# RÉSEAU INTERNE
+# ===========================================
+networks:
+  gamesup-network:
+    driver: bridge
