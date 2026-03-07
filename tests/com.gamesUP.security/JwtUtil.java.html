@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>JwtUtil.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">gamesUP</a> &gt; <a href="index.source.html" class="el_package">com.gamesUP.security</a> &gt; <span class="el_source">JwtUtil.java</span></div><h1>JwtUtil.java</h1><pre class="source lang-java linenums">package com.gamesUP.security;
+
+import io.jsonwebtoken.*;
+import org.springframework.beans.factory.annotation.Value;
+import java.util.Date;
+import io.jsonwebtoken.SignatureAlgorithm;
+import org.springframework.stereotype.Component; 
+
+@Component
+<span class="fc" id="L10">public class JwtUtil {</span>
+    @Value(&quot;${jwt.secret:mySecretKey}&quot;)
+    private String secret;
+    
+    @Value(&quot;${jwt.expiration:86400000}&quot;)
+    private long expiration;
+    
+    public String generateToken(String username) {
+<span class="fc" id="L18">        return Jwts.builder()</span>
+<span class="fc" id="L19">                .setSubject(username)</span>
+<span class="fc" id="L20">                .setIssuedAt(new Date())</span>
+<span class="fc" id="L21">                .setExpiration(new Date(System.currentTimeMillis() + expiration))</span>
+<span class="fc" id="L22">                .signWith(SignatureAlgorithm.HS512, secret)</span>
+<span class="fc" id="L23">                .compact();</span>
+    }
+    
+    public String extractUsername(String token) {
+<span class="fc" id="L27">        return Jwts.parser()</span>
+<span class="fc" id="L28">                .setSigningKey(secret)</span>
+<span class="fc" id="L29">                .parseClaimsJws(token)</span>
+<span class="fc" id="L30">                .getBody()</span>
+<span class="fc" id="L31">                .getSubject();</span>
+    }
+    
+    public boolean validateToken(String token) {
+        try {
+<span class="fc" id="L36">            Jwts.parser().setSigningKey(secret).parseClaimsJws(token);</span>
+<span class="fc" id="L37">            return true;</span>
+<span class="nc" id="L38">        } catch (Exception e) {</span>
+<span class="nc" id="L39">            return false;</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

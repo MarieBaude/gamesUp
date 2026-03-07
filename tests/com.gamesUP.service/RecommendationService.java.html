@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RecommendationService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">gamesUP</a> &gt; <a href="index.source.html" class="el_package">com.gamesUP.service</a> &gt; <span class="el_source">RecommendationService.java</span></div><h1>RecommendationService.java</h1><pre class="source lang-java linenums">package com.gamesUP.service;
+
+import com.gamesUP.dto.recommendation.RecommendationDtos.*;
+import com.gamesUP.model.Game;
+import com.gamesUP.model.Rating;
+import com.gamesUP.repository.GameRepository;
+import com.gamesUP.repository.RatingRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestTemplate;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+<span class="fc" id="L22">@Slf4j</span>
+@Service
+@RequiredArgsConstructor
+public class RecommendationService {
+
+    private final RatingRepository ratingRepository;
+    private final GameRepository gameRepository;
+    private final RestTemplate restTemplate;
+
+    @Value(&quot;${python.api.url}&quot;)
+    private String pythonApiUrl;
+
+    public List&lt;RecommendationResponse&gt; getRecommendations(Long userId) {
+
+<span class="fc" id="L36">        List&lt;Rating&gt; userRatings = ratingRepository.findByUserId(userId);</span>
+
+<span class="fc" id="L38">        log.info(&quot;Recommandations pour userId={}, {} notes trouvées&quot;, userId, userRatings.size());</span>
+
+<span class="fc" id="L40">        List&lt;UserPurchaseRequest&gt; purchases = userRatings.stream()</span>
+<span class="pc" id="L41">                .map(r -&gt; new UserPurchaseRequest(</span>
+<span class="nc" id="L42">                        r.getGame().getId(),</span>
+<span class="nc" id="L43">                        r.getScore()   </span>
+                ))
+<span class="fc" id="L45">                .collect(Collectors.toList());</span>
+
+<span class="fc" id="L47">        UserDataRequest requestBody = new UserDataRequest(userId, purchases);</span>
+
+<span class="fc" id="L49">        List&lt;PythonRecommendation&gt; pythonRecs = callPythonApi(requestBody);</span>
+
+<span class="pc bpc" id="L51" title="1 of 2 branches missed.">        if (pythonRecs.isEmpty()) {</span>
+<span class="nc" id="L52">            return Collections.emptyList();</span>
+        }
+
+<span class="fc" id="L55">        List&lt;Long&gt; gameIds = pythonRecs.stream()</span>
+<span class="fc" id="L56">                .map(PythonRecommendation::getGameId)</span>
+<span class="fc" id="L57">                .collect(Collectors.toList());</span>
+
+<span class="fc" id="L59">        Map&lt;Long, Game&gt; gamesById = gameRepository.findAllById(gameIds.stream().distinct().collect(Collectors.toList())).stream()</span>
+<span class="fc" id="L60">                .collect(Collectors.toMap(Game::getId, Function.identity()));</span>
+
+<span class="fc" id="L62">        Map&lt;Long, Double&gt; avgRatings = gameIds.stream()</span>
+<span class="fc" id="L63">                .distinct()  </span>
+<span class="fc" id="L64">                .collect(Collectors.toMap(</span>
+<span class="fc" id="L65">                        id -&gt; id,</span>
+                        id -&gt; {
+<span class="fc" id="L67">                            Double avg = ratingRepository.calculateAverageRatingForGame(id);</span>
+<span class="pc bpc" id="L68" title="1 of 2 branches missed.">                            return avg != null ? avg : 0.0;</span>
+                        }
+                ));
+
+<span class="fc" id="L72">        return pythonRecs.stream()</span>
+<span class="fc" id="L73">                .map(rec -&gt; {</span>
+<span class="fc" id="L74">                    Game game = gamesById.get(rec.getGameId());</span>
+<span class="fc" id="L75">                    return new RecommendationResponse(</span>
+<span class="fc" id="L76">                            rec.getGameId(),</span>
+<span class="fc" id="L77">                            rec.getGameName(),</span>
+<span class="fc" id="L78">                            rec.getScore(),</span>
+<span class="fc" id="L79">                            avgRatings.get(rec.getGameId()),</span>
+<span class="pc bpc" id="L80" title="1 of 2 branches missed.">                            game != null ? game.getPrice() : null</span>
+                    );
+                })
+<span class="fc" id="L83">                .collect(Collectors.toMap(</span>
+                        RecommendationResponse::getGameId,
+<span class="fc" id="L85">                        r -&gt; r,</span>
+<span class="nc bnc" id="L86" title="All 2 branches missed.">                        (r1, r2) -&gt; r1.getScore() &gt;= r2.getScore() ? r1 : r2</span>
+                ))
+<span class="fc" id="L88">                .values().stream()</span>
+<span class="fc" id="L89">                .sorted((r1, r2) -&gt; Double.compare(r2.getScore(), r1.getScore()))</span>
+<span class="fc" id="L90">                .collect(Collectors.toList());</span>
+    }
+
+    private List&lt;PythonRecommendation&gt; callPythonApi(UserDataRequest requestBody) {
+<span class="fc" id="L94">        String url = pythonApiUrl + &quot;/recommendations/&quot;;</span>
+<span class="fc" id="L95">        log.info(&quot;Appel API Python : {} avec userId={}&quot;, url, requestBody.getUserId());</span>
+        try {
+<span class="fc" id="L97">            PythonApiResponse response = restTemplate.postForObject(</span>
+                    url,
+                    requestBody,
+                    PythonApiResponse.class
+            );
+
+<span class="pc bpc" id="L103" title="2 of 4 branches missed.">            if (response == null || response.getRecommendations() == null) {</span>
+<span class="nc" id="L104">                return Collections.emptyList();</span>
+            }
+<span class="fc" id="L106">            return response.getRecommendations();</span>
+
+<span class="nc" id="L108">        } catch (RestClientException e) {</span>
+<span class="nc" id="L109">            log.warn(&quot;API Python indisponible ({}). Aucune recommandation retournée. Erreur : {}&quot;,</span>
+<span class="nc" id="L110">                    url, e.getMessage());</span>
+<span class="nc" id="L111">            return Collections.emptyList();</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">gamesUP</a> &gt; <a href="index.source.html" class="el_package">com.gamesUP.service</a> &gt; <span class="el_source">GameService.java</span></div><h1>GameService.java</h1><pre class="source lang-java linenums">package com.gamesUP.service;
+
+import com.gamesUP.dto.request.GameRequest;
+import com.gamesUP.dto.response.*;
+import com.gamesUP.model.Author;
+import com.gamesUP.model.Category;
+import com.gamesUP.model.Game;
+import com.gamesUP.model.Publisher;
+import com.gamesUP.repository.AuthorRepository;
+import com.gamesUP.repository.CategoryRepository;
+import com.gamesUP.repository.GameRepository;
+import com.gamesUP.repository.PublisherRepository;
+import com.gamesUP.repository.RatingRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class GameService {
+
+    private final GameRepository gameRepository;
+    private final CategoryRepository categoryRepository;
+    private final PublisherRepository publisherRepository;
+    private final AuthorRepository authorRepository;
+    private final RatingRepository ratingRepository;
+
+    public List&lt;GameResponse&gt; getAllGames() {
+<span class="fc" id="L32">        return gameRepository.findAll().stream()</span>
+<span class="fc" id="L33">                .map(this::mapToResponseWithRating)</span>
+<span class="fc" id="L34">                .collect(Collectors.toList());</span>
+    }
+
+    public GameResponse getGameById(Long id) {
+<span class="fc" id="L38">        Game game = gameRepository.findById(id)</span>
+<span class="fc" id="L39">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;Jeu non trouvé avec l'ID : &quot; + id));</span>
+<span class="fc" id="L40">        return mapToResponseWithRating(game);</span>
+    }
+
+    public List&lt;GameResponse&gt; searchGames(String name, Long categoryId, Long publisherId, Long authorId) {
+        List&lt;Game&gt; games;
+
+<span class="pc bpc" id="L46" title="3 of 8 branches missed.">        if (name == null &amp;&amp; categoryId == null &amp;&amp; publisherId == null &amp;&amp; authorId == null) {</span>
+<span class="fc" id="L47">            games = gameRepository.findAll();</span>
+        } else {
+<span class="fc" id="L49">            games = gameRepository.searchGames(name, categoryId, publisherId, authorId);</span>
+        }
+
+<span class="fc" id="L52">        return games.stream()</span>
+<span class="fc" id="L53">                .map(this::mapToResponseWithRating)</span>
+<span class="fc" id="L54">                .collect(Collectors.toList());</span>
+    }
+
+    @Transactional
+    public GameResponse createGame(GameRequest request) {
+<span class="fc" id="L59">        Category category = categoryRepository.findById(request.getCategoryId())</span>
+<span class="fc" id="L60">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;Catégorie non trouvée avec l'ID : &quot; + request.getCategoryId()));</span>
+
+<span class="fc" id="L62">        Publisher publisher = publisherRepository.findById(request.getPublisherId())</span>
+<span class="fc" id="L63">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;Éditeur non trouvé avec l'ID : &quot; + request.getPublisherId()));</span>
+
+<span class="fc" id="L65">        List&lt;Author&gt; authors = authorRepository.findAllById(request.getAuthorIds());</span>
+<span class="fc bfc" id="L66" title="All 2 branches covered.">        if (authors.size() != request.getAuthorIds().size()) {</span>
+<span class="fc" id="L67">            throw new IllegalArgumentException(&quot;Un ou plusieurs auteurs n'ont pas été trouvés&quot;);</span>
+        }
+
+<span class="fc" id="L70">        Game game = new Game();</span>
+<span class="fc" id="L71">        game.setName(request.getName());</span>
+<span class="fc" id="L72">        game.setDescription(request.getDescription());</span>
+<span class="fc" id="L73">        game.setPrice(request.getPrice());</span>
+<span class="fc" id="L74">        game.setMinPlayers(request.getMinPlayers());</span>
+<span class="fc" id="L75">        game.setMaxPlayers(request.getMaxPlayers());</span>
+<span class="fc" id="L76">        game.setPlayingTime(request.getPlayingTime());</span>
+<span class="fc" id="L77">        game.setCategory(category);</span>
+<span class="fc" id="L78">        game.setPublisher(publisher);</span>
+<span class="fc" id="L79">        game.setAuthors(authors);</span>
+
+<span class="fc" id="L81">        Game savedGame = gameRepository.save(game);</span>
+<span class="fc" id="L82">        return GameResponse.fromEntityWithRating(savedGame, null, 0L);</span>
+    }
+
+    @Transactional
+    public GameResponse updateGame(Long id, GameRequest request) {
+<span class="fc" id="L87">        Game game = gameRepository.findById(id)</span>
+<span class="fc" id="L88">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;Jeu non trouvé avec l'ID : &quot; + id));</span>
+
+<span class="fc" id="L90">        Category category = categoryRepository.findById(request.getCategoryId())</span>
+<span class="pc" id="L91">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;Catégorie non trouvée avec l'ID : &quot; + request.getCategoryId()));</span>
+
+<span class="fc" id="L93">        Publisher publisher = publisherRepository.findById(request.getPublisherId())</span>
+<span class="pc" id="L94">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;Éditeur non trouvé avec l'ID : &quot; + request.getPublisherId()));</span>
+
+<span class="fc" id="L96">        List&lt;Author&gt; authors = authorRepository.findAllById(request.getAuthorIds());</span>
+<span class="pc bpc" id="L97" title="1 of 2 branches missed.">        if (authors.size() != request.getAuthorIds().size()) {</span>
+<span class="nc" id="L98">            throw new IllegalArgumentException(&quot;Un ou plusieurs auteurs n'ont pas été trouvés&quot;);</span>
+        }
+
+<span class="fc" id="L101">        game.setName(request.getName());</span>
+<span class="fc" id="L102">        game.setDescription(request.getDescription());</span>
+<span class="fc" id="L103">        game.setPrice(request.getPrice());</span>
+<span class="fc" id="L104">        game.setMinPlayers(request.getMinPlayers());</span>
+<span class="fc" id="L105">        game.setMaxPlayers(request.getMaxPlayers());</span>
+<span class="fc" id="L106">        game.setPlayingTime(request.getPlayingTime());</span>
+<span class="fc" id="L107">        game.setCategory(category);</span>
+<span class="fc" id="L108">        game.setPublisher(publisher);</span>
+<span class="fc" id="L109">        game.setAuthors(authors);</span>
+
+<span class="fc" id="L111">        Game updatedGame = gameRepository.save(game);</span>
+<span class="fc" id="L112">        return mapToResponseWithRating(updatedGame);</span>
+    }
+
+    @Transactional
+    public void deleteGame(Long id) {
+<span class="fc bfc" id="L117" title="All 2 branches covered.">        if (!gameRepository.existsById(id)) {</span>
+<span class="fc" id="L118">            throw new IllegalArgumentException(&quot;Jeu non trouvé avec l'ID : &quot; + id);</span>
+        }
+<span class="fc" id="L120">        gameRepository.deleteById(id);</span>
+<span class="fc" id="L121">    }</span>
+    
+    private GameResponse mapToResponseWithRating(Game game) {
+<span class="fc" id="L124">        Double averageRating = ratingRepository.calculateAverageRatingForGame(game.getId());</span>
+<span class="fc" id="L125">        Long totalRatings = ratingRepository.countRatingsByGameId(game.getId());</span>
+<span class="fc" id="L126">        return GameResponse.fromEntityWithRating(game, averageRating, totalRatings);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

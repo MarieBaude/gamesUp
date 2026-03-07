@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GameResponse.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">gamesUP</a> &gt; <a href="index.source.html" class="el_package">com.gamesUP.dto.response</a> &gt; <span class="el_source">GameResponse.java</span></div><h1>GameResponse.java</h1><pre class="source lang-java linenums">package com.gamesUP.dto.response;
+
+import com.gamesUP.model.Game;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class GameResponse {
+
+    private Long id;
+    private String name;
+    private String description;
+    private Double price;
+    private Integer minPlayers;
+    private Integer maxPlayers;
+    private Integer playingTime;
+    private CategoryResponse category;
+    private PublisherResponse publisher;
+    private List&lt;AuthorResponse&gt; authors;
+
+    private Double averageRating;
+    private Long totalRatings; 
+
+    public static GameResponse fromEntity(Game game) {
+<span class="pc bpc" id="L33" title="1 of 2 branches missed.">        if (game == null) {</span>
+<span class="nc" id="L34">            return null;</span>
+        }
+
+<span class="fc" id="L37">        return GameResponse.builder()</span>
+<span class="fc" id="L38">                .id(game.getId())</span>
+<span class="fc" id="L39">                .name(game.getName())</span>
+<span class="fc" id="L40">                .description(game.getDescription())</span>
+<span class="fc" id="L41">                .price(game.getPrice())</span>
+<span class="fc" id="L42">                .minPlayers(game.getMinPlayers())</span>
+<span class="fc" id="L43">                .maxPlayers(game.getMaxPlayers())</span>
+<span class="fc" id="L44">                .playingTime(game.getPlayingTime())</span>
+<span class="pc bpc" id="L45" title="1 of 2 branches missed.">                .category(game.getCategory() != null ?</span>
+<span class="pc" id="L46">                        CategoryResponse.fromEntity(game.getCategory()) : null)</span>
+<span class="pc bpc" id="L47" title="1 of 2 branches missed.">                .publisher(game.getPublisher() != null ?</span>
+<span class="pc" id="L48">                        PublisherResponse.fromEntity(game.getPublisher()) : null)</span>
+<span class="pc bpc" id="L49" title="1 of 2 branches missed.">                .authors(game.getAuthors() != null ?</span>
+<span class="fc" id="L50">                        game.getAuthors().stream()</span>
+<span class="fc" id="L51">                                .map(AuthorResponse::fromEntity)</span>
+<span class="pc" id="L52">                                .collect(Collectors.toList()) : null)</span>
+<span class="fc" id="L53">                .build();</span>
+    }
+
+    public static GameResponse fromEntityWithRating(Game game, Double averageRating, Long totalRatings) {
+<span class="pc bpc" id="L57" title="1 of 2 branches missed.">        if (game == null) {</span>
+<span class="nc" id="L58">            return null;</span>
+        }
+
+<span class="fc" id="L61">        return GameResponse.builder()</span>
+<span class="fc" id="L62">                .id(game.getId())</span>
+<span class="fc" id="L63">                .name(game.getName())</span>
+<span class="fc" id="L64">                .description(game.getDescription())</span>
+<span class="fc" id="L65">                .price(game.getPrice())</span>
+<span class="fc" id="L66">                .minPlayers(game.getMinPlayers())</span>
+<span class="fc" id="L67">                .maxPlayers(game.getMaxPlayers())</span>
+<span class="fc" id="L68">                .playingTime(game.getPlayingTime())</span>
+<span class="pc bpc" id="L69" title="1 of 2 branches missed.">                .category(game.getCategory() != null ?</span>
+<span class="pc" id="L70">                        CategoryResponse.fromEntity(game.getCategory()) : null)</span>
+<span class="pc bpc" id="L71" title="1 of 2 branches missed.">                .publisher(game.getPublisher() != null ?</span>
+<span class="pc" id="L72">                        PublisherResponse.fromEntity(game.getPublisher()) : null)</span>
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">                .authors(game.getAuthors() != null ?</span>
+<span class="fc" id="L74">                        game.getAuthors().stream()</span>
+<span class="fc" id="L75">                                .map(AuthorResponse::fromEntity)</span>
+<span class="pc" id="L76">                                .collect(Collectors.toList()) : null)</span>
+<span class="fc" id="L77">                .averageRating(averageRating)</span>
+<span class="pc bpc" id="L78" title="1 of 2 branches missed.">                .totalRatings(totalRatings != null ? totalRatings : 0L)</span>
+<span class="fc" id="L79">                .build();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

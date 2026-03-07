@@ -182,3 +182,10 @@ Pour également supprimer les données MySQL :
 ```bash
 docker-compose down -v
 ```
+
+---
+
+## Tests
+![](tests/rapportTest.png)
+
+Pour le rapport complet, aller dans tests et ouvrir le index.html dans un navigateur

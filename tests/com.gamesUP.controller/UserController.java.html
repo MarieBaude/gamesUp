@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UserController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">gamesUP</a> &gt; <a href="index.source.html" class="el_package">com.gamesUP.controller</a> &gt; <span class="el_source">UserController.java</span></div><h1>UserController.java</h1><pre class="source lang-java linenums">package com.gamesUP.controller;
+
+import com.gamesUP.dto.request.UpdateProfileRequest;
+import com.gamesUP.dto.response.UserProfileResponse;
+import com.gamesUP.service.UserService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping(&quot;/api/users&quot;)
+@RequiredArgsConstructor
+@Tag(name = &quot;Users&quot;, description = &quot;Gestion des profils utilisateurs&quot;)
+@SecurityRequirement(name = &quot;Bearer Authentication&quot;)
+public class UserController {
+
+    private final UserService userService;
+
+    @GetMapping(&quot;/me&quot;)
+    @Operation(summary = &quot;Obtenir mon profil&quot;, description = &quot;Récupère le profil de l'utilisateur authentifié&quot;)
+    public ResponseEntity&lt;UserProfileResponse&gt; getMyProfile(Authentication authentication) {
+<span class="fc" id="L31">        String username = ((UserDetails) authentication.getPrincipal()).getUsername();</span>
+<span class="fc" id="L32">        UserProfileResponse profile = userService.getUserProfileByUsername(username);</span>
+<span class="fc" id="L33">        return ResponseEntity.ok(profile);</span>
+    }
+
+    @PutMapping(&quot;/me&quot;)
+    @Operation(summary = &quot;Mettre à jour mon profil&quot;, description = &quot;Modifie les informations du profil utilisateur&quot;)
+    public ResponseEntity&lt;UserProfileResponse&gt; updateMyProfile(
+            Authentication authentication,
+            @Valid @RequestBody UpdateProfileRequest request) {
+        
+<span class="fc" id="L42">        String username = ((UserDetails) authentication.getPrincipal()).getUsername();</span>
+<span class="fc" id="L43">        UserProfileResponse currentUser = userService.getUserProfileByUsername(username);</span>
+        
+<span class="fc" id="L45">        UserProfileResponse updatedProfile = userService.updateProfile(currentUser.getId(), request);</span>
+<span class="fc" id="L46">        return ResponseEntity.ok(updatedProfile);</span>
+    }
+
+    @GetMapping(&quot;/{id}&quot;)
+    @PreAuthorize(&quot;hasRole('ADMIN')&quot;)
+    @Operation(summary = &quot;Obtenir un utilisateur par ID&quot;, description = &quot;Réservé aux administrateurs&quot;)
+    public ResponseEntity&lt;UserProfileResponse&gt; getUserById(@PathVariable Long id) {
+<span class="nc" id="L53">        UserProfileResponse profile = userService.getUserProfile(id);</span>
+<span class="nc" id="L54">        return ResponseEntity.ok(profile);</span>
+    }
+
+    @GetMapping
+    @PreAuthorize(&quot;hasRole('ADMIN')&quot;)
+    @Operation(summary = &quot;Lister tous les utilisateurs&quot;, description = &quot;Réservé aux administrateurs&quot;)
+    public ResponseEntity&lt;List&lt;UserProfileResponse&gt;&gt; getAllUsers() {
+<span class="fc" id="L61">        List&lt;UserProfileResponse&gt; users = userService.getAllUsers();</span>
+<span class="fc" id="L62">        return ResponseEntity.ok(users);</span>
+    }
+
+    @DeleteMapping(&quot;/{id}&quot;)
+    @PreAuthorize(&quot;hasRole('ADMIN')&quot;)
+    @Operation(summary = &quot;Supprimer un utilisateur&quot;, description = &quot;Réservé aux administrateurs&quot;)
+    public ResponseEntity&lt;Void&gt; deleteUser(@PathVariable Long id) {
+<span class="fc" id="L69">        userService.deleteUser(id);</span>
+<span class="fc" id="L70">        return ResponseEntity.noContent().build();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

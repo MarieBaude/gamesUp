@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RatingController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">gamesUP</a> &gt; <a href="index.source.html" class="el_package">com.gamesUP.controller</a> &gt; <span class="el_source">RatingController.java</span></div><h1>RatingController.java</h1><pre class="source lang-java linenums">package com.gamesUP.controller;
+
+import com.gamesUP.dto.request.RatingRequest;
+import com.gamesUP.dto.response.GameRatingStats;
+import com.gamesUP.dto.response.RatingResponse;
+import com.gamesUP.service.RatingService;
+import com.gamesUP.service.UserService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping(&quot;/api/ratings&quot;)
+@RequiredArgsConstructor
+@Tag(name = &quot;Ratings&quot;, description = &quot;Gestion des notes des jeux par les utilisateurs&quot;)
+public class RatingController {
+
+    private final RatingService ratingService;
+    private final UserService userService;
+
+    @PostMapping
+    @PreAuthorize(&quot;hasAnyRole('CLIENT', 'ADMIN')&quot;)
+    @SecurityRequirement(name = &quot;Bearer Authentication&quot;)
+    @Operation(
+        summary = &quot;Noter un jeu&quot;,
+        description = &quot;Permet à un utilisateur de noter un jeu qu'il a acheté (note de 0 à 10)&quot;
+    )
+    public ResponseEntity&lt;RatingResponse&gt; createRating(
+            @Valid @RequestBody RatingRequest request,
+            Authentication authentication) {
+
+<span class="fc" id="L41">        Long userId = getUserId(authentication);</span>
+<span class="fc" id="L42">        RatingResponse rating = ratingService.createRating(userId, request);</span>
+<span class="fc" id="L43">        return ResponseEntity.status(HttpStatus.CREATED).body(rating);</span>
+    }
+
+    @PutMapping(&quot;/{ratingId}&quot;)
+    @PreAuthorize(&quot;hasAnyRole('CLIENT', 'ADMIN')&quot;)
+    @SecurityRequirement(name = &quot;Bearer Authentication&quot;)
+    @Operation(
+        summary = &quot;Modifier sa note&quot;,
+        description = &quot;Modifie une note existante (seul l'auteur peut modifier sa note)&quot;
+    )
+    public ResponseEntity&lt;RatingResponse&gt; updateRating(
+            @PathVariable Long ratingId,
+            @Valid @RequestBody RatingRequest request,
+            Authentication authentication) {
+
+<span class="fc" id="L58">        Long userId = getUserId(authentication);</span>
+<span class="fc" id="L59">        RatingResponse rating = ratingService.updateRating(userId, ratingId, request);</span>
+<span class="fc" id="L60">        return ResponseEntity.ok(rating);</span>
+    }
+
+    @DeleteMapping(&quot;/{ratingId}&quot;)
+    @PreAuthorize(&quot;hasAnyRole('CLIENT', 'ADMIN')&quot;)
+    @SecurityRequirement(name = &quot;Bearer Authentication&quot;)
+    @Operation(
+        summary = &quot;Supprimer sa note&quot;,
+        description = &quot;Supprime une note (seul l'auteur peut supprimer sa note)&quot;
+    )
+    public ResponseEntity&lt;Void&gt; deleteRating(
+            @PathVariable Long ratingId,
+            Authentication authentication) {
+
+<span class="fc" id="L74">        Long userId = getUserId(authentication);</span>
+<span class="fc" id="L75">        ratingService.deleteRating(userId, ratingId);</span>
+<span class="fc" id="L76">        return ResponseEntity.noContent().build();</span>
+    }
+
+    @GetMapping(&quot;/can-rate/game/{gameId}&quot;)
+    @PreAuthorize(&quot;hasAnyRole('CLIENT', 'ADMIN')&quot;)
+    @SecurityRequirement(name = &quot;Bearer Authentication&quot;)
+    @Operation(
+        summary = &quot;Peut-on noter ce jeu ?&quot;,
+        description = &quot;Retourne true si l'utilisateur a acheté le jeu et ne l'a pas encore noté&quot;
+    )
+    public ResponseEntity&lt;Boolean&gt; canUserRateGame(
+            @PathVariable Long gameId,
+            Authentication authentication) {
+
+<span class="fc" id="L90">        Long userId = getUserId(authentication);</span>
+<span class="fc" id="L91">        return ResponseEntity.ok(ratingService.canUserRateGame(userId, gameId));</span>
+    }
+
+    @GetMapping(&quot;/user/{userId}&quot;)
+    @Operation(
+        summary = &quot;Notes d'un utilisateur&quot;,
+        description = &quot;Récupère toutes les notes données par un utilisateur spécifique&quot;
+    )
+    public ResponseEntity&lt;List&lt;RatingResponse&gt;&gt; getUserRatings(@PathVariable Long userId) {
+<span class="nc" id="L100">        return ResponseEntity.ok(ratingService.getUserRatings(userId));</span>
+    }
+
+    @GetMapping(&quot;/user/{userId}/game/{gameId}&quot;)
+    @Operation(
+        summary = &quot;Note d'un utilisateur pour un jeu&quot;,
+        description = &quot;Récupère la note donnée par un utilisateur pour un jeu précis&quot;
+    )
+    public ResponseEntity&lt;RatingResponse&gt; getUserRatingForGame(
+            @PathVariable Long userId,
+            @PathVariable Long gameId) {
+
+<span class="nc" id="L112">        RatingResponse rating = ratingService.getUserRatingForGame(userId, gameId);</span>
+<span class="nc bnc" id="L113" title="All 2 branches missed.">        if (rating == null) {</span>
+<span class="nc" id="L114">            return ResponseEntity.notFound().build();</span>
+        }
+<span class="nc" id="L116">        return ResponseEntity.ok(rating);</span>
+    }
+
+    @GetMapping(&quot;/game/{gameId}&quot;)
+    @Operation(
+        summary = &quot;Notes d'un jeu&quot;,
+        description = &quot;Récupère toutes les notes données à un jeu&quot;
+    )
+    public ResponseEntity&lt;List&lt;RatingResponse&gt;&gt; getGameRatings(@PathVariable Long gameId) {
+<span class="fc" id="L125">        return ResponseEntity.ok(ratingService.getGameRatings(gameId));</span>
+    }
+
+    @GetMapping(&quot;/game/{gameId}/stats&quot;)
+    @Operation(
+        summary = &quot;Statistiques de notation&quot;,
+        description = &quot;Note moyenne et nombre total de notes pour un jeu&quot;
+    )
+    public ResponseEntity&lt;GameRatingStats&gt; getGameRatingStats(@PathVariable Long gameId) {
+<span class="fc" id="L134">        return ResponseEntity.ok(ratingService.getGameRatingStats(gameId));</span>
+    }
+
+    private Long getUserId(Authentication authentication) {
+<span class="fc" id="L138">        return userService.findByUsername(authentication.getName()).getId();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PurchaseController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">gamesUP</a> &gt; <a href="index.source.html" class="el_package">com.gamesUP.controller</a> &gt; <span class="el_source">PurchaseController.java</span></div><h1>PurchaseController.java</h1><pre class="source lang-java linenums">package com.gamesUP.controller;
+
+import com.gamesUP.dto.request.CreatePurchaseRequest;
+import com.gamesUP.dto.request.UpdatePurchaseStatusRequest;
+import com.gamesUP.dto.response.PurchaseResponse;
+import com.gamesUP.model.Role;
+import com.gamesUP.model.User;
+import com.gamesUP.service.PurchaseService;
+import com.gamesUP.service.UserService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping(&quot;/api/purchases&quot;)
+@RequiredArgsConstructor
+@Tag(name = &quot;Purchases&quot;, description = &quot;Gestion des commandes&quot;)
+public class PurchaseController {
+
+    private final PurchaseService purchaseService;
+    private final UserService userService;
+
+    @PostMapping
+    @Operation(summary = &quot;Créer une commande&quot;)
+    public ResponseEntity&lt;PurchaseResponse&gt; createPurchase(
+            @Valid @RequestBody CreatePurchaseRequest request,
+            Authentication authentication) {
+
+<span class="fc" id="L36">        String username = authentication.getName();</span>
+<span class="fc" id="L37">        User user = userService.findByUsername(username);</span>
+
+<span class="fc" id="L39">        PurchaseResponse purchase = purchaseService.createPurchase(user.getId(), request);</span>
+
+<span class="fc" id="L41">        return ResponseEntity.status(HttpStatus.CREATED).body(purchase);</span>
+    }
+
+    @GetMapping
+    @Operation(summary = &quot;Obtenir les commandes&quot;)
+    public ResponseEntity&lt;List&lt;PurchaseResponse&gt;&gt; getPurchases(Authentication authentication) {
+<span class="fc" id="L47">        String username = authentication.getName();</span>
+<span class="fc" id="L48">        User user = userService.findByUsername(username);</span>
+
+        List&lt;PurchaseResponse&gt; purchases;
+
+<span class="fc bfc" id="L52" title="All 2 branches covered.">        if (user.getRole() == Role.ROLE_ADMIN) {</span>
+<span class="fc" id="L53">            purchases = purchaseService.getAllPurchases();</span>
+        } else {
+<span class="fc" id="L55">            purchases = purchaseService.getUserPurchases(user.getId());</span>
+        }
+
+<span class="fc" id="L58">        return ResponseEntity.ok(purchases);</span>
+    }
+
+    @GetMapping(&quot;/{id}&quot;)
+    @Operation(summary = &quot;Obtenir une commande par ID&quot;)
+    public ResponseEntity&lt;PurchaseResponse&gt; getPurchaseById(
+            @PathVariable Long id,
+            Authentication authentication) {
+
+<span class="fc" id="L67">        String username = authentication.getName();</span>
+<span class="fc" id="L68">        User user = userService.findByUsername(username);</span>
+<span class="pc bpc" id="L69" title="1 of 2 branches missed.">        boolean isAdmin = user.getRole() == Role.ROLE_ADMIN;</span>
+
+<span class="fc" id="L71">        PurchaseResponse purchase = purchaseService.getPurchaseById(id, user.getId(), isAdmin);</span>
+
+<span class="fc" id="L73">        return ResponseEntity.ok(purchase);</span>
+    }
+
+    @PutMapping(&quot;/{id}/status&quot;)
+    @Operation(summary = &quot;Modifier le statut d'une commande (ADMIN)&quot;)
+    public ResponseEntity&lt;PurchaseResponse&gt; updatePurchaseStatus(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdatePurchaseStatusRequest request) {
+
+<span class="fc" id="L82">        PurchaseResponse purchase = purchaseService.updatePurchaseStatus(id, request);</span>
+
+<span class="fc" id="L84">        return ResponseEntity.ok(purchase);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

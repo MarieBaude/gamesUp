@@ -1,0 +1,277 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DataInitializer.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">gamesUP</a> &gt; <a href="index.source.html" class="el_package">com.gamesUP.config</a> &gt; <span class="el_source">DataInitializer.java</span></div><h1>DataInitializer.java</h1><pre class="source lang-java linenums">package com.gamesUP.config;
+
+import com.gamesUP.model.*;
+import com.gamesUP.repository.*;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.context.annotation.Profile;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Component;
+
+import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.ArrayList;
+@Component
+@Profile(&quot;!test&quot;)
+public class DataInitializer implements CommandLineRunner {
+
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final CategoryRepository categoryRepository;
+    private final PublisherRepository publisherRepository;
+    private final AuthorRepository authorRepository;
+    private final GameRepository gameRepository;
+    private final PurchaseRepository purchaseRepository;
+    private final RatingRepository ratingRepository;
+
+    @Value(&quot;${admin.default.password}&quot;)
+    private String adminDefaultPassword;
+
+    public DataInitializer(UserRepository userRepository, PasswordEncoder passwordEncoder,
+            CategoryRepository categoryRepository, PublisherRepository publisherRepository,
+            AuthorRepository authorRepository, GameRepository gameRepository,
+<span class="fc" id="L36">            PurchaseRepository purchaseRepository, RatingRepository ratingRepository) {</span>
+<span class="fc" id="L37">        this.userRepository = userRepository;</span>
+<span class="fc" id="L38">        this.passwordEncoder = passwordEncoder;</span>
+<span class="fc" id="L39">        this.categoryRepository = categoryRepository;</span>
+<span class="fc" id="L40">        this.publisherRepository = publisherRepository;</span>
+<span class="fc" id="L41">        this.authorRepository = authorRepository;</span>
+<span class="fc" id="L42">        this.gameRepository = gameRepository;</span>
+<span class="fc" id="L43">        this.purchaseRepository = purchaseRepository;</span>
+<span class="fc" id="L44">        this.ratingRepository = ratingRepository;</span>
+<span class="fc" id="L45">    }</span>
+
+    @Override
+    public void run(String... args) {
+
+        // ===================== USERS =====================
+<span class="fc" id="L51">        User admin = null;</span>
+<span class="fc bfc" id="L52" title="All 2 branches covered.">        if (!userRepository.existsByUsername(&quot;admin&quot;)) {</span>
+<span class="fc" id="L53">            admin = new User();</span>
+<span class="fc" id="L54">            admin.setUsername(&quot;admin&quot;);</span>
+<span class="fc" id="L55">            admin.setEmail(&quot;admin@gamesup.com&quot;);</span>
+<span class="fc" id="L56">            admin.setPassword(passwordEncoder.encode(adminDefaultPassword));</span>
+<span class="fc" id="L57">            admin.setRole(Role.ROLE_ADMIN);</span>
+<span class="fc" id="L58">            admin = userRepository.save(admin);</span>
+<span class="fc" id="L59">            System.out.println(&quot;✅ Admin créé&quot;);</span>
+        } else {
+<span class="fc" id="L61">            admin = userRepository.findByUsername(&quot;admin&quot;).orElseThrow();</span>
+        }
+
+        // Créer 5 clients de test cohérents avec les CSV Python (user_id 1 à 5)
+<span class="fc" id="L65">        String[][] clientsData = {</span>
+            {&quot;IrisDubois0&quot;,     &quot;iris.dubois@test.com&quot;},
+            {&quot;GraceRichard1&quot;,   &quot;grace.richard@test.com&quot;},
+            {&quot;GraceRobert2&quot;,    &quot;grace.robert@test.com&quot;},
+            {&quot;BobBernard3&quot;,     &quot;bob.bernard@test.com&quot;},
+            {&quot;BobRobert4&quot;,      &quot;bob.robert@test.com&quot;}
+        };
+
+<span class="fc" id="L73">        List&lt;User&gt; clients = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">        for (int i = 0; i &lt; clientsData.length; i++) {</span>
+<span class="fc" id="L75">            String username = clientsData[i][0];</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">            if (!userRepository.existsByUsername(username)) {</span>
+<span class="fc" id="L77">                User client = new User();</span>
+<span class="fc" id="L78">                client.setUsername(username);</span>
+<span class="fc" id="L79">                client.setEmail(clientsData[i][1]);</span>
+<span class="fc" id="L80">                client.setPassword(passwordEncoder.encode(&quot;client123&quot;));</span>
+<span class="fc" id="L81">                client.setRole(Role.ROLE_CLIENT);</span>
+<span class="fc" id="L82">                clients.add(userRepository.save(client));</span>
+<span class="fc" id="L83">            } else {</span>
+<span class="fc" id="L84">                clients.add(userRepository.findByUsername(username).orElseThrow());</span>
+            }
+        }
+<span class="fc" id="L87">        System.out.println(&quot;✅ &quot; + clients.size() + &quot; clients créés&quot;);</span>
+
+        // ===================== CATEGORIES =====================
+<span class="fc bfc" id="L90" title="All 2 branches covered.">        if (categoryRepository.count() == 0) {</span>
+<span class="fc bfc" id="L91" title="All 2 branches covered.">            for (String[] cat : new String[][]{</span>
+                {&quot;Stratégie&quot;,                &quot;Jeux de réflexion et de planification&quot;},
+                {&quot;Famille&quot;,                  &quot;Jeux pour toute la famille&quot;},
+                {&quot;Ambiance&quot;,                 &quot;Jeux festifs et rapides&quot;},
+                {&quot;Expert&quot;,                   &quot;Jeux complexes pour joueurs expérimentés&quot;},
+                {&quot;Coopératif&quot;,               &quot;Jeux où les joueurs jouent ensemble&quot;},
+                {&quot;Deck Building&quot;,            &quot;Construction de deck de cartes&quot;},
+                {&quot;Gestion&quot;,                  &quot;Jeux de gestion de ressources&quot;},
+                {&quot;Placement d'ouvriers&quot;,     &quot;Jeux de placement d'ouvriers&quot;},
+                {&quot;Contrôle de territoire&quot;,   &quot;Jeux de conquête et contrôle&quot;},
+                {&quot;Party Game&quot;,               &quot;Jeux de soirée&quot;}
+            }) {
+<span class="fc" id="L103">                Category c = new Category();</span>
+<span class="fc" id="L104">                c.setName(cat[0]);</span>
+<span class="fc" id="L105">                c.setDescription(cat[1]);</span>
+<span class="fc" id="L106">                categoryRepository.save(c);</span>
+            }
+<span class="fc" id="L108">            System.out.println(&quot;✅ Catégories créées&quot;);</span>
+        }
+
+        // ===================== PUBLISHERS =====================
+<span class="fc bfc" id="L112" title="All 2 branches covered.">        if (publisherRepository.count() == 0) {</span>
+<span class="fc bfc" id="L113" title="All 2 branches covered.">            for (String[] pub : new String[][]{</span>
+                {&quot;Asmodee&quot;,      &quot;contact@asmodee.com&quot;},
+                {&quot;Gigamic&quot;,      &quot;contact@gigamic.com&quot;},
+                {&quot;Z-Man Games&quot;,  &quot;contact@zmangames.com&quot;},
+                {&quot;Stonemaier&quot;,   &quot;contact@stonemaiergames.com&quot;},
+                {&quot;CMON&quot;,         &quot;contact@cmon.com&quot;}
+            }) {
+<span class="fc" id="L120">                Publisher p = new Publisher();</span>
+<span class="fc" id="L121">                p.setName(pub[0]);</span>
+<span class="fc" id="L122">                p.setContactInfo(pub[1]);</span>
+<span class="fc" id="L123">                publisherRepository.save(p);</span>
+            }
+<span class="fc" id="L125">            System.out.println(&quot;✅ Éditeurs créés&quot;);</span>
+        }
+
+        // ===================== AUTHORS =====================
+<span class="fc bfc" id="L129" title="All 2 branches covered.">        if (authorRepository.count() == 0) {</span>
+<span class="fc bfc" id="L130" title="All 2 branches covered.">            for (String[] auth : new String[][]{</span>
+                {&quot;Reiner Knizia&quot;,    &quot;Auteur prolifique de jeux de société&quot;},
+                {&quot;Antoine Bauza&quot;,    &quot;Créateur de 7 Wonders&quot;},
+                {&quot;Uwe Rosenberg&quot;,    &quot;Créateur d'Agricola et Wingspan&quot;},
+                {&quot;Jamey Stegmaier&quot;,  &quot;Créateur de Scythe et Viticulture&quot;},
+                {&quot;Matt Leacock&quot;,     &quot;Créateur de Pandemic&quot;}
+            }) {
+<span class="fc" id="L137">                Author a = new Author();</span>
+<span class="fc" id="L138">                a.setName(auth[0]);</span>
+<span class="fc" id="L139">                a.setBiography(auth[1]);</span>
+<span class="fc" id="L140">                authorRepository.save(a);</span>
+            }
+<span class="fc" id="L142">            System.out.println(&quot;✅ Auteurs créés&quot;);</span>
+        }
+
+<span class="fc bfc" id="L145" title="All 2 branches covered.">        if (gameRepository.count() == 0) {</span>
+<span class="fc" id="L146">            Publisher asmodee  = publisherRepository.findByName(&quot;Asmodee&quot;).orElseThrow();</span>
+<span class="fc" id="L147">            Publisher gigamic  = publisherRepository.findByName(&quot;Gigamic&quot;).orElseThrow();</span>
+<span class="fc" id="L148">            Publisher zman     = publisherRepository.findByName(&quot;Z-Man Games&quot;).orElseThrow();</span>
+<span class="fc" id="L149">            Publisher stone    = publisherRepository.findByName(&quot;Stonemaier&quot;).orElseThrow();</span>
+
+<span class="fc" id="L151">            Category strategie = categoryRepository.findByName(&quot;Stratégie&quot;).orElseThrow();</span>
+<span class="fc" id="L152">            Category famille   = categoryRepository.findByName(&quot;Famille&quot;).orElseThrow();</span>
+<span class="fc" id="L153">            Category expert    = categoryRepository.findByName(&quot;Expert&quot;).orElseThrow();</span>
+<span class="fc" id="L154">            Category coop      = categoryRepository.findByName(&quot;Coopératif&quot;).orElseThrow();</span>
+<span class="fc" id="L155">            Category gestion   = categoryRepository.findByName(&quot;Gestion&quot;).orElseThrow();</span>
+<span class="fc" id="L156">            Category placement = categoryRepository.findByName(&quot;Placement d'ouvriers&quot;).orElseThrow();</span>
+<span class="fc" id="L157">            Category controle  = categoryRepository.findByName(&quot;Contrôle de territoire&quot;).orElseThrow();</span>
+<span class="fc" id="L158">            Category party     = categoryRepository.findByName(&quot;Party Game&quot;).orElseThrow();</span>
+
+<span class="fc" id="L160">            Author knizia   = authorRepository.findByName(&quot;Reiner Knizia&quot;).orElseThrow();</span>
+<span class="fc" id="L161">            Author bauza    = authorRepository.findByName(&quot;Antoine Bauza&quot;).orElseThrow();</span>
+<span class="fc" id="L162">            Author uwe      = authorRepository.findByName(&quot;Uwe Rosenberg&quot;).orElseThrow();</span>
+<span class="fc" id="L163">            Author jamey    = authorRepository.findByName(&quot;Jamey Stegmaier&quot;).orElseThrow();</span>
+<span class="fc" id="L164">            Author leacock  = authorRepository.findByName(&quot;Matt Leacock&quot;).orElseThrow();</span>
+
+            // Les 30 jeux correspondent exactement aux game_id 1-30 des CSV Python
+<span class="fc" id="L167">            Object[][] gamesData = {</span>
+<span class="fc" id="L168">                {&quot;Pandemic&quot;,                39.99, 2, 4, 120, coop,      zman,    leacock},</span>
+<span class="fc" id="L169">                {&quot;Catan&quot;,                   34.99, 3, 6, 120, strategie, asmodee, knizia},</span>
+<span class="fc" id="L170">                {&quot;Ticket to Ride&quot;,          44.99, 2, 5,  90, famille,   asmodee, knizia},</span>
+<span class="fc" id="L171">                {&quot;Carcassonne&quot;,             29.99, 2, 5,  45, strategie, asmodee, knizia},</span>
+<span class="fc" id="L172">                {&quot;Azul&quot;,                    34.99, 2, 4,  45, expert,    gigamic, knizia},</span>
+<span class="fc" id="L173">                {&quot;7 Wonders&quot;,               39.99, 2, 7,  30, strategie, asmodee, bauza},</span>
+<span class="fc" id="L174">                {&quot;Splendor&quot;,                29.99, 2, 4,  30, expert,    asmodee, knizia},</span>
+<span class="fc" id="L175">                {&quot;Dominion&quot;,                34.99, 2, 4,  30, expert,    asmodee, knizia},</span>
+<span class="fc" id="L176">                {&quot;Terraforming Mars&quot;,       54.99, 1, 5, 120, strategie, asmodee, knizia},</span>
+<span class="fc" id="L177">                {&quot;Wingspan&quot;,               44.99, 1, 5,  70, placement, stone,   uwe},</span>
+<span class="fc" id="L178">                {&quot;Gloomhaven&quot;,             99.99, 1, 4, 120, coop,      zman,    leacock},</span>
+<span class="fc" id="L179">                {&quot;Spirit Island&quot;,          69.99, 1, 4, 120, coop,      zman,    leacock},</span>
+<span class="fc" id="L180">                {&quot;Brass Birmingham&quot;,       54.99, 2, 4, 120, strategie, asmodee, knizia},</span>
+<span class="fc" id="L181">                {&quot;Root&quot;,                   49.99, 2, 4,  90, controle,  asmodee, knizia},</span>
+<span class="fc" id="L182">                {&quot;Scythe&quot;,                 69.99, 1, 5, 115, gestion,   stone,   jamey},</span>
+<span class="fc" id="L183">                {&quot;Ark Nova&quot;,               59.99, 1, 4, 150, gestion,   asmodee, knizia},</span>
+<span class="fc" id="L184">                {&quot;Everdell&quot;,               54.99, 1, 4,  80, placement, asmodee, knizia},</span>
+<span class="fc" id="L185">                {&quot;Cascadia&quot;,               39.99, 1, 4,  30, famille,   asmodee, knizia},</span>
+<span class="fc" id="L186">                {&quot;Lost Ruins of Arnak&quot;,    54.99, 1, 4,  90, placement, asmodee, knizia},</span>
+<span class="fc" id="L187">                {&quot;Dune Imperium&quot;,          54.99, 1, 4,  90, gestion,   asmodee, knizia},</span>
+<span class="fc" id="L188">                {&quot;Marvel Champions&quot;,       54.99, 1, 4,  60, coop,      asmodee, leacock},</span>
+<span class="fc" id="L189">                {&quot;Flamme Rouge&quot;,           34.99, 2, 6,  45, strategie, gigamic, knizia},</span>
+<span class="fc" id="L190">                {&quot;Viticulture&quot;,            54.99, 1, 6,  90, gestion,   stone,   jamey},</span>
+<span class="fc" id="L191">                {&quot;Puerto Rico&quot;,            39.99, 2, 5,  90, gestion,   asmodee, knizia},</span>
+<span class="fc" id="L192">                {&quot;Agricola&quot;,               44.99, 1, 5,  90, gestion,   asmodee, uwe},</span>
+<span class="fc" id="L193">                {&quot;Power Grid&quot;,             39.99, 2, 6, 120, strategie, asmodee, knizia},</span>
+<span class="fc" id="L194">                {&quot;El Grande&quot;,              44.99, 2, 5,  90, controle,  asmodee, knizia},</span>
+<span class="fc" id="L195">                {&quot;Tigris &amp; Euphrates&quot;,     39.99, 2, 4,  90, controle,  asmodee, knizia},</span>
+<span class="fc" id="L196">                {&quot;Ra&quot;,                     34.99, 2, 5,  60, strategie, asmodee, knizia},</span>
+<span class="fc" id="L197">                {&quot;Kingdomino&quot;,             24.99, 2, 4,  15, famille,   gigamic, knizia}</span>
+            };
+
+<span class="fc bfc" id="L200" title="All 2 branches covered.">            for (Object[] g : gamesData) {</span>
+<span class="fc" id="L201">                Game game = new Game();</span>
+<span class="fc" id="L202">                game.setName((String) g[0]);</span>
+<span class="fc" id="L203">                game.setPrice((Double) g[1]);</span>
+<span class="fc" id="L204">                game.setMinPlayers((Integer) g[2]);</span>
+<span class="fc" id="L205">                game.setMaxPlayers((Integer) g[3]);</span>
+<span class="fc" id="L206">                game.setPlayingTime((Integer) g[4]);</span>
+<span class="fc" id="L207">                game.setCategory((Category) g[5]);</span>
+<span class="fc" id="L208">                game.setPublisher((Publisher) g[6]);</span>
+<span class="fc" id="L209">                game.getAuthors().add((Author) g[7]);</span>
+<span class="fc" id="L210">                game.setDescription(&quot;Jeu de société : &quot; + g[0]);</span>
+<span class="fc" id="L211">                gameRepository.save(game);</span>
+            }
+<span class="fc" id="L213">            System.out.println(&quot;✅ 30 jeux créés&quot;);</span>
+        }
+
+        // ===================== PURCHASES &amp; RATINGS =====================
+        // Basés sur purchases.csv Python pour cohérence avec le modèle KNN
+        // On crée les achats/notes pour les 5 clients (user_id 1-5)
+<span class="fc bfc" id="L219" title="All 2 branches covered.">        if (purchaseRepository.count() == 0) {</span>
+
+            // Données issues du CSV Python filtrées pour user_id 1 à 5
+            // Format : {userId, gameId, rating}
+<span class="fc" id="L223">            int[][] purchaseData = {</span>
+                {1, 29, 4}, {1, 7, 3},  {1, 21, 6}, {1, 20, 7}, {1, 12, 3},
+                {2, 2,  7}, {2, 13, 7},
+                {3, 6,  10},{3, 7,  3},  {3, 5,  7},
+                {4, 16, 6}, {4, 20, 7},  {4, 5,  9}, {4, 30, 6}, {4, 2,  6},
+                {5, 6,  7}, {5, 16, 6},  {5, 11, 7}, {5, 14, 5}, {5, 19, 9}
+            };
+
+<span class="fc" id="L231">            List&lt;Game&gt; allGames = gameRepository.findAll();</span>
+            // Map game par position (index 0 = game_id 1 dans CSV)
+<span class="fc" id="L233">            Map&lt;Integer, Game&gt; gameMap = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L234" title="All 2 branches covered.">            for (int i = 0; i &lt; allGames.size(); i++) {</span>
+<span class="fc" id="L235">                gameMap.put(i + 1, allGames.get(i));</span>
+            }
+
+<span class="fc bfc" id="L238" title="All 2 branches covered.">            for (int[] pd : purchaseData) {</span>
+<span class="fc" id="L239">                User user   = clients.get(pd[0] - 1);</span>
+<span class="fc" id="L240">                Game game   = gameMap.get(pd[1]);</span>
+<span class="fc" id="L241">                double score = pd[2];</span>
+
+<span class="pc bpc" id="L243" title="1 of 2 branches missed.">                if (game == null) continue;</span>
+
+                // Créer la commande
+<span class="fc" id="L246">                Purchase purchase = new Purchase();</span>
+<span class="fc" id="L247">                purchase.setUser(user);</span>
+<span class="fc" id="L248">                purchase.setPurchaseDate(LocalDateTime.now().minusDays((long)(Math.random() * 30)));</span>
+<span class="fc" id="L249">                purchase.setStatus(PurchaseStatus.DELIVERED);</span>
+
+<span class="fc" id="L251">                PurchaseLine line = new PurchaseLine();</span>
+<span class="fc" id="L252">                line.setPurchase(purchase);</span>
+<span class="fc" id="L253">                line.setGame(game);</span>
+<span class="fc" id="L254">                line.setQuantity(1);</span>
+<span class="fc" id="L255">                line.setUnitPrice(game.getPrice());</span>
+<span class="fc" id="L256">                purchase.getPurchaseLines().add(line);</span>
+<span class="fc" id="L257">                purchase.setTotalAmount(game.getPrice());</span>
+<span class="fc" id="L258">                purchaseRepository.save(purchase);</span>
+
+                // Créer la note correspondante
+<span class="pc bpc" id="L261" title="1 of 2 branches missed.">                if (!ratingRepository.existsByUserIdAndGameId(user.getId(), game.getId())) {</span>
+<span class="fc" id="L262">                    Rating rating = Rating.builder()</span>
+<span class="fc" id="L263">                            .user(user)</span>
+<span class="fc" id="L264">                            .game(game)</span>
+<span class="fc" id="L265">                            .score(score)</span>
+<span class="fc" id="L266">                            .comment(&quot;Note initiale&quot;)</span>
+<span class="fc" id="L267">                            .build();</span>
+<span class="fc" id="L268">                    ratingRepository.save(rating);</span>
+                }
+            }
+<span class="fc" id="L271">            System.out.println(&quot;✅ Achats et notes créés pour les 5 clients&quot;);</span>
+        }
+
+<span class="fc" id="L274">        System.out.println(&quot;✅ Initialisation terminée. Compte test : client=IrisDubois0 / client123&quot;);</span>
+<span class="fc" id="L275">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>
