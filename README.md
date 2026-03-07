@@ -52,18 +52,20 @@ Au démarrage, des données de test sont automatiquement créées :
 | `IrisDubois0` | `client123` | CLIENT AVEC RECOMMENDATION |
 
 ## Swagger
-Une fois démarré : 
-- [Swagger de l'API Spring](http://localhost:9090/swagger-ui.html)
+Une fois démarré : [Swagger de l'API Spring](http://localhost:9090/swagger-ui.html)
 
 ## Documentation
-### 1. Diagramme de classe
+Dans le dossier documentaions retrouver :
+- Principes SOLID et bonne pratique
+- Système de recommandation
 
-### 2. Diagramme d'architecture
-
-### 3. Diagramme de composant
-
-### 4. Diagrammes de séquence
-
+### UML
+Dans le dossier UML retrouver : 
+- Diagramme de classe
+- Diagramme d'architecture
+- Diagramme de composant
+- Diagramme de séquence d'authentification
+- Diagramme de séquence de recommendation
 
 
 ## Couverture de test
