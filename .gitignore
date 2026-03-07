@@ -18,3 +18,6 @@ ApiPython/__pycache__/
 ApiPython/*.pyc
 ApiPython/.venv/
 ApiPython/venv/
+
+ApiPython/model/knn_model.pkl
+ApiPython/data/*.csv

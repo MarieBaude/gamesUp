@@ -55,6 +55,16 @@ Au démarrage, des données de test sont automatiquement créées :
 Une fois démarré : 
 - [Swagger de l'API Spring](http://localhost:9090/swagger-ui.html)
 
+## Documentation
+### 1. Diagramme de classe
+
+### 2. Diagramme d'architecture
+
+### 3. Diagramme de composant
+
+### 4. Diagrammes de séquence
+
+
 
 ## Couverture de test
 ![](tests/rapportTest.png)
